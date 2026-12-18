@@ -1,0 +1,4 @@
+interface:
+  display_name: "Times Car"
+  short_description: "Find available Times Car vehicles in Japan"
+  default_prompt: "Use $timescar to find a car near my saved area for a trip."

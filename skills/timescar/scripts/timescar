@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+dir=$(dirname "$(readlink -f "$0")")
+case "${1-}" in
+  stations) shift; exec /usr/bin/python3 -B "$dir/stations.py" "$@" ;;
+  availability) shift ;;
+  -h|--help|'') echo 'timescar stations [--name] QUERY
+timescar availability START END PLACE... [--minutes N] [--browser agent-browser|ardia]  (JST, YYYY-MM-DDTHH:MM)' ; exit 0 ;;
+esac
+exec /usr/bin/python3 -B "$dir/find.py" "$@"

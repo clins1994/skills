@@ -1,0 +1,16 @@
+# Local settings and authentication state never belong in the skill.
+areas.json
+preferences.json
+auto-login
+auth.lock
+login-pending
+*.gpg
+.env*
+*cookie*
+*session*.json
+*.log
+__pycache__/
+timescar-browser/
+user-service
+browser
+*.enc
