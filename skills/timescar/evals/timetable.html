@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fictional station map</title>
+<select id="dateSpace">
+  <option>2030-01-01 00:00:00.0</option>
+  <option>2030-01-02 00:00:00.0</option>
+</select>
+<select id="hourSpace"><option>23</option></select>
+<img alt="Search" onclick="searchTargetTimetable()">
+<h4 class="nomargin4"><a data-scd="ZZ01">North</a></h4>
+<div class="tableon" data-slots="full vacant vacant vacant vacant full vacant"></div>
+<div class="tableoff" data-slots="vacant full impossible accident already vacant vacant"></div>
+<h4 class="nomargin4"><a data-scd="ZZ02">South</a></h4>
+<div class="tableon" data-slots="vacant vacant vacant vacant vacant vacant vacant"></div>
+<script>
+  const cars = document.querySelectorAll('[data-slots]')
+  cars.forEach((car, i) => {
+    const code = i === 2 ? 'ZZ02' : 'ZZ01'
+    car.innerHTML = `<p class="carname"><a data-scd="${code}">Car ${i}</a>
+      <a href="/preview?sdate=203001012300">Details</a></p>
+      <table class="time"><tr><td>Jan 1</td><td>Jan 2</td></tr><tr></tr><tr></tr></table>`
+    const rows = car.querySelector('table').rows
+    for (const hour of ['23','00','01','02','03','04','05','06','07','08','09','10']) {
+      const cell = rows[1].insertCell()
+      cell.colSpan = 4
+      cell.textContent = hour + ':00'
+    }
+    const states = car.dataset.slots.split(' ')
+    for (let n = 0; n < 48; n++) {
+      const type = n % 4 === 3 ? 'timelinespace' : 'timelinedot'
+      rows[2].insertCell().className = type + ' ' + (states[n] || 'full')
+    }
+  })
+  function searchTargetTimetable() {
+    if (dateSpace.value !== '2030-01-02 00:00:00.0' || hourSpace.value !== '23') return
+    setTimeout(() => {
+      for (const car of cars) {
+        car.querySelector('a[href]').href = '/preview?sdate=203001022300'
+        car.querySelector('tr').innerHTML = '<td>Jan 2</td><td>Jan 3</td>'
+        car.querySelector('table').rows[2].cells[1].className = 'timelinedot full'
+      }
+    }, 10)
+  }
+</script>
