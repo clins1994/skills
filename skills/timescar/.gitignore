@@ -10,3 +10,7 @@ login-pending
 *session*.json
 *.log
 __pycache__/
+timescar-browser/
+user-service
+browser
+*.enc

@@ -1,13 +1,16 @@
-"""Read Times Car availability from Ardia. All times are Japan local time."""
+"""Read Times Car availability from the station map. All times are Japan local time."""
 import argparse
 import datetime as dt
 import json
 from pathlib import Path
 import re
+import os
+from contextlib import nullcontext
 import subprocess
 import sys
 from zoneinfo import ZoneInfo
-from session import ensure_session
+from session import CONFIG, ensure_session
+from headless import agent_session
 
 JST = ZoneInfo('Asia/Tokyo')
 AREAS = Path.home() / '.config/timescarshare/areas.json'
@@ -21,16 +24,23 @@ def window(start, stop):
                 end=int((stop - base).total_seconds() // 900))
 
 
-def lookup(code, times):
+def lookup(code, times, browser=None):
     if not re.fullmatch('[A-Z0-9]{4}', code):
         raise ValueError('Invalid station code')
-    script = 'const request = ' + json.dumps(dict(code=code, **times)) + ';\n'
-    script += Path(__file__).with_name('timetable.js').read_text()
-    result = subprocess.run(['ardia', 'browse', '--json', 'script', '--close', '-e', script],
-                            capture_output=True, text=True, timeout=90)
-    if result.returncode:
-        raise ValueError('Ardia could not read the station map. Check browser access and sign-in.')
-    data = json.loads(result.stdout)['data']['value']
+    params = dict(**times, origin='https://share.timescar.jp', path='/view/station/stationMap.jsp')
+    url = params['origin'] + params['path'] + '?scd=' + code
+    reader = Path(__file__).with_name('timetable.js').read_text()
+    if browser:
+        browser('open', url)
+        data = browser('eval', '--stdin', source=f'({reader})({json.dumps(params)})')['result']
+    else:
+        script = (f'return await withTab({json.dumps(url)}, async p => '
+                  f'JSON.stringify(await p.evaluate({reader}, {json.dumps(params)})))')
+        result = subprocess.run(['ardia', 'browse', '--json', 'script', '--close', '-e', script],
+                                capture_output=True, text=True, timeout=90)
+        if result.returncode:
+            raise ValueError('Ardia could not read the station map. Check browser access and sign-in.')
+        data = json.loads(result.stdout)['data']['value']
     if isinstance(data, str):
         data = json.loads(data)
     if isinstance(data, dict):
@@ -54,12 +64,23 @@ def matches(cars, start, total, minimum):
             yield car['name'] + (' ' + ', '.join(periods) if minimum < total else '')
 
 
+def backend(option):
+    selected = option or os.getenv('TIMESCAR_BROWSER')
+    if not selected:
+        path = CONFIG / 'browser'
+        selected = path.read_text().strip() if path.exists() else 'agent-browser'
+    if selected not in ('agent-browser', 'ardia'):
+        raise ValueError('Choose agent-browser or ardia')
+    return selected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('start', help='YYYY-MM-DDTHH:MM')
     parser.add_argument('end', help='YYYY-MM-DDTHH:MM')
     parser.add_argument('places', nargs='+', help='Local area names or station codes')
     parser.add_argument('--minutes', type=int, help='Minimum continuous rental within the window')
+    parser.add_argument('--browser', choices=['agent-browser', 'ardia'])
     args = parser.parse_args()
     start, stop = [dt.datetime.strptime(x, '%Y-%m-%dT%H:%M').replace(tzinfo=JST)
                    for x in (args.start, args.end)]
@@ -74,13 +95,27 @@ def main():
     codes = [code for name in args.places for code in areas.get(name, [name])]
     if not codes or any(not re.fullmatch("[A-Z0-9]{4}", code) for code in codes):
         raise ValueError("Unknown place or invalid station code")
-    ensure_session()
+    args.browser = backend(args.browser)
+    if args.browser == 'agent-browser' and (CONFIG / 'user-service').exists():
+        if not os.environ.get('TIMESCAR_IN_SERVICE'):
+            # Use an ephemeral user unit only on machines that explicitly request it.
+            cmd = ['systemd-run', '--user', '--quiet', '--collect', '--wait', '--pipe',
+                   '-p', 'RuntimeMaxSec=300', '-p', 'LimitCORE=0', '-p', 'UMask=0077',
+                   '--setenv=TIMESCAR_IN_SERVICE=1', '--setenv=PATH=' + os.environ['PATH']]
+            cmd += [sys.executable, '-B', str(Path(__file__).resolve()), args.start, args.end,
+                    *codes, '--browser', 'agent-browser']
+            if args.minutes:
+                cmd += ['--minutes', str(args.minutes)]
+            sys.exit(subprocess.run(cmd).returncode)
+    if args.browser == 'ardia':
+        ensure_session()
     found = {}
-    for code in codes:
-        if code not in found:
-            for station in lookup(code, times):
-                if station['cars']:
-                    found.setdefault(station['code'], station)
+    with agent_session() if args.browser == 'agent-browser' else nullcontext() as browser:
+        for code in codes:
+            if code not in found:
+                for station in lookup(code, times, browser):
+                    if station['cars']:
+                        found.setdefault(station['code'], station)
     if not found:
         raise ValueError('No timetable available')
     for code, station in found.items():
@@ -92,5 +127,7 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
+    except subprocess.TimeoutExpired:
+        sys.exit('Availability unknown. Browser timed out.')
+    except (ValueError, KeyError, TypeError, OSError) as error:
         sys.exit(f'Availability unknown. {error}')

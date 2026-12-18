@@ -1,4 +1,4 @@
-// Evaluated in an isolated world. The caller provides values through stdin only.
+// The caller provides values through stdin only.
 (() => {
   if (window !== top) return 'unknown'
   const page = location.origin + location.pathname
