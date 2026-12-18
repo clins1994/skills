@@ -65,3 +65,7 @@ Keep local configuration, credentials and search output out of commits, issues a
 If interactive login is needed, open the [official member page](https://share.timescar.jp/view/member/mypage.jsp) in Ardia for interactive sign-in and rerun with `--browser ardia` once signed in. Keep any verification in the browser. On errors report unknown availability, never zero. Close only temporary search tabs.
 
 Give the date and window in JST, station names, matching models and counts in the user's language. Apply requested preferences, keep Japanese station names for navigation, and link to the station map using `https://share.timescar.jp/view/station/stationMap.jsp?scd=CODE` with the actual code. Avoid claiming walking times or distance rankings without evidence. Availability can change.
+
+## Acknowledgments
+
+Thanks to [@yz4230](https://github.com/yz4230) for [timescarshare-cli](https://github.com/yz4230/timescarshare-cli). Its Go implementation helped us understand the station search form and how Times Car represents availability in 15-minute slots.
