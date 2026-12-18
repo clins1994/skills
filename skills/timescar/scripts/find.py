@@ -50,7 +50,7 @@ def lookup(code, times, browser=None):
     return data
 
 
-def matches(cars, start, total, minimum):
+def available(cars, start, total, minimum):
     for car in cars:
         mask = car['mask']
         if len(mask) != total or not re.fullmatch('[01]+', mask):
@@ -59,9 +59,15 @@ def matches(cars, start, total, minimum):
         for run in re.finditer('1+', mask):
             if len(run[0]) >= minimum:
                 bounds = [start + dt.timedelta(minutes=15 * i) for i in run.span()]
-                periods.append('–'.join(t.strftime('%H:%M') for t in bounds))
+                periods.append(dict(start=bounds[0].isoformat(), end=bounds[1].isoformat()))
         if periods:
-            yield car['name'] + (' ' + ', '.join(periods) if minimum < total else '')
+            yield dict(name=car['name'], periods=periods)
+
+
+def matches(cars, start, total, minimum):
+    for car in available(cars, start, total, minimum):
+        times = ', '.join(p['start'][11:16] + '–' + p['end'][11:16] for p in car['periods'])
+        yield car['name'] + (' ' + times if minimum < total else '')
 
 
 def backend(option):
@@ -80,7 +86,10 @@ def main():
     parser.add_argument('end', help='YYYY-MM-DDTHH:MM')
     parser.add_argument('places', nargs='+', help='Local area names or station codes')
     parser.add_argument('--minutes', type=int, help='Minimum continuous rental within the window')
-    parser.add_argument('--browser', choices=['agent-browser', 'ardia'])
+    parser.add_argument('--json', action='store_true')
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument('--http', action='store_true', help='Use existing encrypted Agent Browser session only')
+    transport.add_argument('--browser', choices=['agent-browser', 'ardia'])
     args = parser.parse_args()
     start, stop = [dt.datetime.strptime(x, '%Y-%m-%dT%H:%M').replace(tzinfo=JST)
                    for x in (args.start, args.end)]
@@ -95,7 +104,7 @@ def main():
     codes = [code for name in args.places for code in areas.get(name, [name])]
     if not codes or any(not re.fullmatch("[A-Z0-9]{4}", code) for code in codes):
         raise ValueError("Unknown place or invalid station code")
-    args.browser = backend(args.browser)
+    args.browser = 'http' if args.http else backend(args.browser)
     if args.browser == 'agent-browser' and (CONFIG / 'user-service').exists():
         if not os.environ.get('TIMESCAR_IN_SERVICE'):
             # Use an ephemeral user unit only on machines that explicitly request it.
@@ -104,20 +113,32 @@ def main():
                    '--setenv=TIMESCAR_IN_SERVICE=1', '--setenv=PATH=' + os.environ['PATH']]
             cmd += [sys.executable, '-B', str(Path(__file__).resolve()), args.start, args.end,
                     *codes, '--browser', 'agent-browser']
+            if args.json:
+                cmd.append('--json')
             if args.minutes:
                 cmd += ['--minutes', str(args.minutes)]
             sys.exit(subprocess.run(cmd).returncode)
     if args.browser == 'ardia':
         ensure_session()
     found = {}
-    with agent_session() if args.browser == 'agent-browser' else nullcontext() as browser:
-        for code in codes:
-            if code not in found:
-                for station in lookup(code, times, browser):
-                    if station['cars']:
-                        found.setdefault(station['code'], station)
+    if args.http:
+        from direct import lookup_http
+        found = {s['code']: s for s in lookup_http(list(dict.fromkeys(codes)), start, stop)}
+    else:
+        with agent_session() if args.browser == 'agent-browser' else nullcontext() as browser:
+            for code in codes:
+                if code not in found:
+                    for station in lookup(code, times, browser):
+                        if station['cars']:
+                            found.setdefault(station['code'], station)
     if not found:
         raise ValueError('No timetable available')
+    if args.json:
+        stations = [dict(code=s['code'], name=s['name'], checked=len(s['cars']),
+                         cars=list(available(s['cars'], start, total, minimum))) for s in found.values()]
+        print(json.dumps(dict(start=start.isoformat(), end=stop.isoformat(), minimum_minutes=minimum*15,
+                              stations=stations), ensure_ascii=False))
+        return
     for code, station in found.items():
         cars = station['cars']
         free = list(matches(cars, start, total, minimum))
