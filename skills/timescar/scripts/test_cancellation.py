@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+import booking
 import cancellation as cancel
 
 
@@ -42,6 +43,42 @@ class CancellationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.submit(until=cutoff)
         self.click.assert_not_called()
+
+    def book(self, click):
+        terms = dict(account='test', station='Example', vehicle='B',
+                     start='2099-01-02T10:00+09:00', end='2099-01-02T10:15+09:00',
+                     plan='standard', options='none', price='220 JPY', conditions='none')
+        booking.submit_once(click, approved=terms, current=terms.copy(), list_status='clear')
+
+    def test_pending_cancellation_blocks_booking(self):
+        for timeout in (False, True):
+            with self.subTest(timeout=timeout):
+                if timeout:
+                    self.click.side_effect = TimeoutError
+                    with self.assertRaises(TimeoutError):
+                        self.submit()
+                else:
+                    self.submit()
+                attempt = cancel.pending_attempt()
+                book_click = Mock()
+                with self.assertRaisesRegex(ValueError, 'pending cancellation'):
+                    self.book(book_click)
+                book_click.assert_not_called()
+                cancel.reconciled(attempt)
+
+    def test_pending_booking_blocks_cancellation(self):
+        for timeout in (False, True):
+            with self.subTest(timeout=timeout):
+                if timeout:
+                    with self.assertRaises(TimeoutError):
+                        self.book(Mock(side_effect=TimeoutError))
+                else:
+                    self.book(Mock())
+                attempt = booking.pending_attempt()
+                with self.assertRaisesRegex(ValueError, 'pending booking'):
+                    self.submit()
+                self.click.assert_not_called()
+                booking.reconciled(attempt)
 
     def test_timeout_and_stale_attempt(self):
         self.click.side_effect = TimeoutError
