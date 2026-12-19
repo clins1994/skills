@@ -15,7 +15,7 @@ class BookingTests(unittest.TestCase):
         config.start()
         self.addCleanup(config.stop)
 
-    approved = dict(station='ZZ01', vehicle='A', start='2032-01-03 09:00 JST',
+    approved = dict(account='member …1234', station='ZZ01', vehicle='A', start='2032-01-03 09:00 JST',
                     end='2032-01-03 13:00 JST', plan='standard', options='none',
                     price='2000 JPY', conditions='none shown')
 
@@ -32,6 +32,14 @@ class BookingTests(unittest.TestCase):
             booking.submit_once(click, approved=None, current=self.approved, list_status='clear')
         click.assert_not_called()
         self.assertFalse((self.root / 'booking-pending').exists())
+
+    def test_missing_account_blocks_even_matching_forms(self):
+        click = Mock()
+        terms = self.approved.copy()
+        del terms['account']
+        with self.assertRaises(ValueError):
+            booking.submit_once(click, approved=terms, current=terms.copy(), list_status='clear')
+        click.assert_not_called()
 
     def test_unverified_list_or_conflict_stops_submission(self):
         click = Mock()

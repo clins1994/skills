@@ -25,7 +25,7 @@ def submit_once(click, *, approved, current, list_status):
     """Call only after approval. Keep the marker even if the browser raises."""
     if list_status != 'clear':
         raise ValueError('Verify the active list and rule out overlapping bookings first')
-    fields = ('station', 'vehicle', 'start', 'end', 'plan', 'options', 'price', 'conditions')
+    fields = ('account', 'station', 'vehicle', 'start', 'end', 'plan', 'options', 'price', 'conditions')
     if not isinstance(approved, dict) or any(
             not isinstance(approved.get(k), str) or not approved[k].strip() for k in fields):
         raise ValueError('Missing approved reservation details')
