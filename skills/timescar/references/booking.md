@@ -24,9 +24,11 @@ Use the browser tools below and the bundled `booking.submit_once` guard for the 
 
 ## 4. Verify and report
 
+Before checking the outcome, capture `attempt_id = booking.pending_attempt()`. Keep that ID throughout verification, including after a timeout. Never substitute an ID read after checking the list. If the marker is missing, unreadable or changed, stop and leave any guard in place.
+
 Look for **予約登録（完了）**. Independently open the active list in a fresh view and verify the exact booking, including the reservation number if shown on both pages. Report the verified car, station, JST interval and [reservation link](https://share.timescar.jp/view/reserve/list.jsp). Omit personal details and full identifiers from logs.
 
-If the click or navigation failed, check only the active list. A matching entry confirms the reservation even if the completion page was lost. If absent or ambiguous, report “booking unverified”, leave the guard in place and direct the user to the list or Times Car support. Absence alone does not prove failure. Call `booking.reconciled()` only for the attempt you can identify after a verified match or definitive rejection. If a later session cannot identify the pending attempt, ask the user to verify its outcome before clearing it. Never clear it just to retry. A new attempt needs fresh approval.
+If the click or navigation failed, check only the active list. A matching entry confirms the reservation even if the completion page was lost. If absent or ambiguous, report “booking unverified”, leave the guard in place and direct the user to the list or Times Car support. Absence alone does not prove failure. Call `booking.reconciled(attempt_id)` only for the attempt you can identify after a verified match or definitive rejection. If a later session cannot identify the pending attempt, ask the user to verify its outcome before clearing it. Never clear it just to retry. A new attempt needs fresh approval.
 
 ## Browser control
 

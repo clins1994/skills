@@ -52,12 +52,36 @@ class BookingTests(unittest.TestCase):
         click = Mock(return_value='completion')
         self.assertEqual(self.submit(click), 'completion')
         marker = self.root / 'booking-pending'
-        self.assertEqual(marker.read_bytes(), b'')
+        attempt = booking.pending_attempt()
+        self.assertTrue(attempt)
         self.assertEqual(marker.stat().st_mode & 0o777, 0o600)
         with self.assertRaises(ValueError):
             self.submit(click)
-        booking.reconciled()
+        booking.reconciled(attempt)
         self.assertFalse(marker.exists())
+
+    def test_late_verification_cannot_clear_new_attempt(self):
+        self.submit(Mock())
+        first = booking.pending_attempt()
+        delayed = booking.pending_attempt()
+        booking.reconciled(first)
+        with self.assertRaises(TimeoutError):
+            self.submit(Mock(side_effect=TimeoutError))
+        second = booking.pending_attempt()
+        with self.assertRaises(ValueError):
+            booking.reconciled(delayed)
+        self.assertEqual(booking.pending_attempt(), second)
+        with self.assertRaises(ValueError):
+            self.submit(Mock())
+
+    def test_empty_marker_fails_closed(self):
+        marker = self.root / 'booking-pending'
+        marker.touch()
+        with self.assertRaises(ValueError):
+            booking.pending_attempt()
+        with self.assertRaises(ValueError):
+            booking.reconciled('')
+        self.assertTrue(marker.exists())
 
     def test_blocks_concurrent_attempt(self):
         other = Mock()
