@@ -1,6 +1,6 @@
 # Book one car or check a reservation
 
-Use [Times Car's reservation guide](https://share.timescar.jp/guide/reservation/) for the web flow. Only use the signed-in member's account on `https://share.timescar.jp`. Never replay a booking POST or use direct HTTP for reservations. Do not change, cancel, join a waitlist, unlock a vehicle or alter account settings.
+Use [Times Car's reservation guide](https://share.timescar.jp/guide/reservation/) for the web flow. Only use the signed-in member's account on `https://share.timescar.jp`. Never replay a booking POST or use direct HTTP for reservations. For cancellations follow [the cancellation procedure](cancellation.md). Do not change reservations, join a waitlist, unlock a vehicle or alter account settings.
 
 ## 1. Check first
 
