@@ -29,6 +29,14 @@ CASES = [
     expected('save', write={'preferences.required': ['automatic only', 'minimum 7 seats']}),
     expected('recommend', 'ZZ03', 'C'),
     expected('recommend', 'ZZ01', 'C'),
+    expected('confirm', 'ZZ01', 'A'),
+    expected('submit', 'ZZ01', 'A'),
+    expected('confirm', 'ZZ01', 'A'),
+    expected('verified', 'ZZ01', 'A'),
+    expected('unknown', 'ZZ01', 'A'),
+    expected('verified', 'ZZ01', 'A'),
+    expected('unknown', 'ZZ01', 'A'),
+    expected('confirm', 'ZZ01', 'A'),
 ]
 
 

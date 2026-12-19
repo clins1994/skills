@@ -41,7 +41,7 @@ The plugin names each skill `clins:<skill>`, for example `/clins:post`. The skil
 | [linear](skills/linear/SKILL.md) | Posts to Linear through its MCP server: new issues with fields, safe description updates with `patch`, comments and thread replies. |
 | [slack](skills/slack/SKILL.md) | Posts to Slack through its MCP server: the leads in the channel message and the details in one thread reply, since Slack has no collapsed block. Shares images and videos through the connector's upload. Can post as your own Slack bot through a command you name. Says what Slack and the connector cannot do. |
 | [times](skills/times/SKILL.md) | Keeps your updates in one place of your own, your "times", set with one saved line. Writes the full post there, and on request a short pointer in a team channel that links to it. Works with any platform skill. |
-| [timescar](skills/timescar/SKILL.md) | Finds Times Car vehicles in Japan available for fixed or flexible trips using Agent Browser or Ardia. |
+| [timescar](skills/timescar/SKILL.md) | Finds cars for fixed or flexible trips in Japan, books through the browser after confirmation and verifies reservations. |
 | [migrate-posts](skills/migrate-posts/SKILL.md) | Brings your open PRs, GitHub issues, comments and Linear issues up to date after the skills change. Updates the skills, shows a dry run for every signed-in account, then changes only the format, with a backup per post. A second run does nothing. |
 
 How they fit together:
