@@ -32,6 +32,8 @@ def submit_once(click, *, approved, current, list_status):
     if approved is current or approved != current:
         raise ValueError('Recheck the live form and obtain approval for changed terms')
     with _locked_marker() as marker:
+        if marker.with_name('cancellation-pending').exists():
+            raise ValueError('Resolve pending cancellation first')
         try:
             fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
