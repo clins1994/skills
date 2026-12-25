@@ -608,6 +608,7 @@ async function prepareLeisure(page, cfg, pickup, dest, observed) {
   await openSubform(page, '#baggage')
   await fillBaggage(page, cfg.item)
   await ensureMainPage(page, '#fukuroHassoYmd, #baggage')
+  await chooseSelect(page, '#shukaShiyobiYmd', cfg.useDate, 'use_dates', observed)
   if (cfg.returnDate) {
     await chooseSelect(page, '#fukuroHassoYmd', cfg.returnDate, 'return_dispatch_dates', observed)
     await chooseSelect(page, '#fukuroKibouYmd', cfg.returnArrivalDate, 'return_arrival_dates', observed)

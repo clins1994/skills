@@ -5,7 +5,7 @@ function startMockSite() {
   const state = {
     flow: '', stage: '', pickupSubmitted: false, deliveryAddress: false,
     service: '', serviceStage: 0, resortTrip: '', receiver: false,
-    client: false, baggage: false, booked: 0, tamper: false, warnings: false,
+    client: false, baggage: '', booked: 0, tamper: false, warnings: false,
     pickupBody: {}, destinationBody: {}, addressFields: {}
   }
   function resetFlow() {
@@ -18,7 +18,8 @@ function startMockSite() {
     state.resortTrip = ''
     state.receiver = false
     state.client = false
-    state.baggage = false
+    state.baggage = ''
+    state.review = {}
     state.pickupBody = {}
     state.destinationBody = {}
     state.addressFields = {}
@@ -198,7 +199,7 @@ function startMockSite() {
     const commentAndSave = `
       <textarea name="shukaComment" maxlength="105"></textarea>
       <input type="checkbox" id="agreeCheckBox" value="1">
-      <button id="save" type="button" onclick="location='/shuka_req/ShukaConfirmAction.action'">内容を確認する</button>
+      <button id="save" type="submit">内容を確認する</button>
       <input type="hidden" name="warningUkagaiFlg" value="${state.warnings ? '1' : '0'}">
       <input type="hidden" name="warningTodokeFlg" value="0">
     `
@@ -216,11 +217,13 @@ function startMockSite() {
       return html(`
         <h1>通常の荷物を送る</h1>
         ${buttons}
+        <form method="post" action="/shuka_req/ShukaConfirmAction.action">
         ${pickupSelect}${pickupTime}
         ${invoice}
         ${state.deliveryAddress ? `${dateSelect('deliveryDate', ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30'])}
         <select name="deliveryTime" id="deliveryTime">${timeOptions(deliveryTimeOptions, '時間帯を選択してください')}</select>` : ''}
         ${commentAndSave}
+        </form>
       `)
     }
     if (flow === 'hotel' || flow === 'resort') {
@@ -233,8 +236,10 @@ function startMockSite() {
       return html(`
         <h1>${flow === 'hotel' ? '宿泊施設に送る' : 'スキー場に送る'}</h1>
         ${buttons}
+        <form method="post" action="/shuka_req/ShukaConfirmAction.action">
         ${dateSelect('shukaShiyobiYmd', useDates)}
         ${hasServiceChoice ? `${pickupSelect}${pickupTime}${invoice}${returnPart}${commentAndSave}` : ''}
+        </form>
       `)
     }
     return html('<p>unknown</p>')
@@ -259,6 +264,9 @@ function startMockSite() {
       </form>
     `)
   }
+  function escape(value) {
+    return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+  }
   function reviewPage() {
     const title = state.flow === 'standard' ? '通常の荷物を送る' : state.flow === 'hotel' ? '宿泊施設に送る' : 'スキー場に送る'
     const tamper = state.tamper ? '<p>変更されました</p>' : ''
@@ -269,9 +277,8 @@ function startMockSite() {
       <p>${state.pickupBody.lastName || ''} ${state.pickupBody.firstName || ''} ${state.pickupBody.dispaddress || ''}</p>
       <form method="post" action="/shuka_req/ShukaConfirmAction_doSave.action">
         <input type="hidden" name="token" value="fixture-token">
-        <input type="hidden" name="shukaKibouYmdDisp" value="2026年12月26日(土)">
-        <input type="hidden" name="deliveryDateDisp" value="2026年12月29日(火)">
-        <textarea name="shukaComment">スノーボードカバーを１枚お持ちください。</textarea>
+        ${Object.entries(state.review).map(([key, value]) =>
+          `<label>${escape(key)}<input readonly name="${escape(key)}" value="${escape(value)}"></label>`).join('')}
         <button type="submit" id="save" name="action:ShukaConfirmAction_doSave">この内容で集荷を申し込む</button>
       </form>
     `)
@@ -326,7 +333,6 @@ function startMockSite() {
         if (p === '/shuka_req/ReceiverAction.action') return send(res, 200, receiverPage())
         if (p === '/shuka_req/BaggageAction.action') return send(res, 200, baggagePage())
         if (p === '/shuka_req/ShukaAction.action') return send(res, 200, mainPage())
-        if (p === '/shuka_req/ShukaConfirmAction.action') return send(res, 200, reviewPage())
         if (p === '/shuka_req/ShukaResult.action') return send(res, 200, resultPage())
       } else if (req.method === 'POST') {
         if (p === '/shuka_req/ClientAction.action') {
@@ -362,10 +368,15 @@ function startMockSite() {
           return redirect(res, '/shuka_req/ShukaAction.action')
         }
         if (p === '/shuka_req/BaggageAction.action') {
-          state.baggage = true
+          state.baggage = form.get('hinmei1') || ''
           return redirect(res, '/shuka_req/ShukaAction.action')
         }
+        if (p === '/shuka_req/ShukaConfirmAction.action') {
+          state.review = { ...Object.fromEntries(form), hinmei1: state.baggage }
+          return send(res, 200, reviewPage())
+        }
         if (p === '/shuka_req/ShukaConfirmAction_doSave.action') {
+          state.booking = Object.fromEntries(form)
           state.booked += 1
           return redirect(res, '/shuka_req/ShukaResult.action')
         }

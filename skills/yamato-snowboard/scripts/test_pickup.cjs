@@ -143,6 +143,12 @@ test('prepare and approve work offline, once, with a lock and no private data le
   assert.equal(approved.status, 'receipt observed')
   assert.equal(approved.pending, true)
   assert.equal(state.booked, 1)
+  assert.equal(state.booking.shukaKibouYmd, '20261226')
+  assert.equal(state.booking.shukaKibouTime, '11800')
+  assert.equal(state.booking.deliveryDate, '20261229')
+  assert.equal(state.booking.deliveryTime, '20100')
+  assert.equal(state.booking.hinmei1, 'スノーボード')
+  assert.equal(state.booking.shukaComment, 'スノーボードカバーを1枚お持ちください。')
   assert(!PII.test(JSON.stringify(approved)))
   assert(fs.existsSync(path.join(temp, '.config/yamato/snow.pending')))
   assert(!fs.existsSync(reviewFile))
@@ -182,11 +188,15 @@ test('changed review, expired review and wrong token cannot submit', { skip: !CH
 })
 
 test('leisure hotel and resort flows reach review', { skip: !CHROME }, async t => {
-  const { pickup } = await withSite(t)
+  const { pickup, state } = await withSite(t)
   const hotel = ['pickup', '--service', 'hotel', '--pickup', 'home', '--dest', 'trip1',
     '--pickup-date', '2026-12-26', '--pickup-window', '13時まで', '--use-date', '2026-12-29',
     '--return-date', '2027-01-05', '--return-arrival-date', '2027-01-06', '--item', 'スノーボード', '--cover']
   const h = await pickup.commandPrepare(hotel, { loadProfile })
+  assert.equal(state.review.shukaShiyobiYmd, '20261229')
+  assert.equal(state.review.fukuroHassoYmd, '20270105')
+  assert.equal(state.review.fukuroKibouYmd, '20270106')
+  assert.equal(state.review.fukuroKibouTime, '20000')
   assert.equal(h.summary.service, 'hotel')
   assert.equal(h.summary.return_date, '2027-01-05')
   assert(h.summary.live_options.return_arrival_dates.includes('2027年1月6日(水)'))
@@ -196,6 +206,9 @@ test('leisure hotel and resort flows reach review', { skip: !CHROME }, async t =
     '--pickup-date', '2026-12-26', '--pickup-window', '13時まで', '--use-date', '2026-12-29',
     '--oneway', '--item', 'スノーボード']
   const r = await pickup.commandPrepare(resort, { loadProfile })
+  assert.equal(state.review.shukaShiyobiYmd, '20261229')
+  assert.equal(state.review.shukaComment, '')
+  assert.equal(state.review.fukuroHassoYmd, undefined)
   assert.equal(r.summary.service, 'resort')
   assert.equal(r.summary.resort_trip, 'oneway')
   assert(!PII.test(JSON.stringify(r)))
