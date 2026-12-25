@@ -264,7 +264,7 @@ async function chooseSelect(page, selector, wanted, label, observed) {
   const select = page.locator(selector).first()
   await select.waitFor({ state: 'visible', timeout: 10000 })
   const options = await select.locator('option').evaluateAll(opts =>
-    opts.map(o => ({ value: o.value, text: (o.textContent || '').trim(), disabled: !!o.disabled })))
+    opts.map(o => ({ value: o.value, text: (o.textContent || '').trim(), disabled: o.matches(':disabled') || o.closest('select').matches(':disabled') })))
   const usable = options.filter(o => o.value && !o.disabled)
   if (observed && label) observed[label] = usable.map(o => o.text)
   const wantedCompact = compact(wanted)
@@ -274,7 +274,11 @@ async function chooseSelect(page, selector, wanted, label, observed) {
     if (optionDateISO(option.text) && optionDateISO(option.text) === String(wanted)) { chosen = option; break }
     if (compact(option.text) === wantedCompact) { chosen = option; break }
   }
-  if (!chosen) throw new Blocked('live option unavailable: ' + label)
+  if (!chosen) {
+    const error = new Blocked('live option unavailable: ' + label)
+    error.liveOptions = observed
+    throw error
+  }
   await select.selectOption(chosen.value)
   await page.waitForTimeout(100)
   return chosen
@@ -859,7 +863,9 @@ async function main() {
     }
     throw new Blocked('unknown command')
   } catch (error) {
-    if (error && error.missing) {
+    if (error instanceof Blocked && error.liveOptions) {
+      output({ ok: false, error: error.message, summary: { live_options: error.liveOptions } })
+    } else if (error && error.missing) {
       output({ ok: false, error: error.message, missing: error.missing })
     } else {
       output({ ok: false, error: error instanceof Blocked ? error.message : 'blocked or uncertain; verify privately' })

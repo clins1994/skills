@@ -105,6 +105,21 @@ test('address and profile rules stay strict and private', () => {
   assert(!PII.test(JSON.stringify(clean)))
 })
 
+test('unavailable windows expose enabled alternatives without creating a review', { skip: !CHROME }, async t => {
+  const { pickup, temp, state } = await withSite(t)
+  const args = standardArgs()
+  args[args.indexOf('13時まで')] = '午前中'
+  await assert.rejects(pickup.commandPrepare(args, { loadProfile }), error => {
+    assert.equal(error.message, 'live option unavailable: pickup_windows')
+    assert.deepEqual(error.liveOptions.pickup_windows,
+      ['指定なし', '13時まで', '14時から16時まで', '16時から18時まで', '17時から18時30分まで'])
+    assert(!PII.test(JSON.stringify(error.liveOptions)))
+    return true
+  })
+  assert.equal(state.booked, 0)
+  assert(!fs.existsSync(path.join(temp, '.config/yamato/snow.review.json')))
+})
+
 test('prepare and approve work offline, once, with a lock and no private data leak', { skip: !CHROME }, async t => {
   const { pickup, temp, state } = await withSite(t)
   const prepared = await pickup.commandPrepare(standardArgs(), { loadProfile })

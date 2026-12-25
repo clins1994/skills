@@ -47,6 +47,8 @@ The live address search exposes choices such as 丁目. The helper selects the c
 
 Before approving, ask the user to confirm the exact reviewed action now, summarizing service, aliases, pickup date/window, delivery/use/return dates, item and cover note. Require fresh explicit approval. Then send `scripts/snow live approve pickup TOKEN`. Any change, new prepare or five-minute expiry requires prepare again.
 
+If a date or window is unavailable, the helper exits with an error. Offer only alternatives in `summary.live_options` for that field. Ask the user to choose, prepare again and obtain fresh approval before submitting.
+
 `approve` re-runs the whole flow in a fresh headless context, recomputes the review fingerprint and compares it to the saved hash. A different page, field or option stops without submitting. If it matches, the helper creates the shared `~/.config/yamato/snow.pending` marker before clicking the final submit button once. It consumes the review record on the first attempt, even if the response is lost. It never retries. The result is `receipt observed` or `uncertain`; both keep the pending marker. Report the safe result, never a reference number.
 
 Verify privately in the member history or the confirmation email before clearing anything. Only after definitive reconciliation run `scripts/snow reconciled` to remove the pending marker. While it exists, prepare and approve refuse new attempts. If uncertain, leave it and contact Yamato support. A pickup receipt is not dispatch or delivery.
