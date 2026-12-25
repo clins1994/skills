@@ -1,0 +1,4 @@
+interface:
+  display_name: "Yamato Transport"
+  short_description: "Plan Japanese shipments, prepare waybills and arrange pickup"
+  default_prompt: "Use $yamato to ship my snowboard from home before my trip."
