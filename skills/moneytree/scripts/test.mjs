@@ -240,3 +240,44 @@ test("reject unsafe aliases and never echo invalid arguments", () => {
   assert.equal(result.status, 1);
   assert.doesNotMatch(result.stderr + result.stdout, /private-value/);
 });
+
+test("filtered edit rechecks only the selected account and day in a busy month", async () => {
+  const { api, act, writes, output } = fixture();
+  const selected = api.getTransactionPage;
+  let reads = 0;
+  api.getTransactionPage = async (query) => {
+    const { search, startDate, endDate, accountId, page } = query;
+    if (search === "Lunch") return selected();
+    if (startDate.getTime() !== endDate.getTime()) {
+      return {
+        transactions: Array.from({ length: 25 }, (_, i) => ({
+          ...tx,
+          id: (page - 1) * 25 + i + 1,
+        })),
+        transactions_details: { transactions_count: 2501 },
+      };
+    }
+    assert.equal(accountId, tx.account_id);
+    assert.equal(
+      startDate.getTime(),
+      new Date(tx.date + "T12:00:00").getTime(),
+    );
+    assert.equal(search, "");
+    reads++;
+    return selected();
+  };
+  await act(
+    "edit",
+    range[0],
+    range[1],
+    "Lunch",
+    "",
+    "7",
+    "description",
+    "Bus",
+    "APPLY",
+  );
+  assert.equal(reads, 2);
+  assert.equal(writes.length, 1);
+  assert.match(output.at(-1), /Verified/);
+});

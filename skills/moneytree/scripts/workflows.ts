@@ -180,7 +180,7 @@ export async function run(api: Api, action: string, ask: Ask, show: Show) {
     };
     const read = async () =>
       one(
-        await search(api, start, end, "", positive(t.account_id)),
+        await search(api, t.date, t.date, "", positive(t.account_id)),
         (row) => row.id === id,
       );
     return commit(
