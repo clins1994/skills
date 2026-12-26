@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+dir=$(dirname "$(readlink -f "$0")")
+export YAMATO_SCRIPTS="${YAMATO_SCRIPTS:-$dir/../../yamato/scripts}"
+case "${1-}" in
+  review) shift; exec python3 -B "$dir/review.py" "$@" ;;
+  reconciled) exec python3 -B "$dir/bridge.py" clear confirmed ;;
+  profile|waybill|forget-draft) exec python3 -B "$YAMATO_SCRIPTS/yamato" "$@" ;;
+  live) unset DEBUG PWDEBUG NODE_DEBUG; shift; exec node "$dir/pickup.cjs" "$@" ;;
+  *) exec python3 -B "$dir/plan.py" "$@" ;;
+esac
