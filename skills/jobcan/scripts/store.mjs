@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 function pipe(program, args, input) {
@@ -70,13 +70,31 @@ export function ready(alias) {
     throw Error();
 }
 
+function checkDestination(name) {
+  const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
+  // pass creates missing directories. Reject links below the store so a
+  // nested path cannot redirect the insert outside the checked tree.
+  let dir = realpathSync(root);
+  for (const part of dirname(name).split("/")) {
+    dir = join(dir, part);
+    if (stat(dir)?.isSymbolicLink()) throw Error();
+  }
+  // A worktree can have a .git file instead of a directory.
+  for (;;) {
+    if (stat(join(dir, ".git"))) throw Error();
+    if (dir === dirname(dir)) break;
+    dir = dirname(dir);
+  }
+  if (stat(join(root, name + ".gpg"))) throw Error();
+}
+
 export function store(alias, field, input) {
   const name = entry(alias, field);
   ready(alias);
   if (!input || /[\r\n\0]/.test(input)) throw Error();
   if (process.platform === "darwin")
     return pipe(...keychain("add", name), input);
-  if (existsSync(join(root, ".git")) || existsSync(join(root, name + ".gpg"))) throw Error();
+  checkDestination(name);
   pipe("pass", ["insert", "-m", name], input + "\n");
 }
 

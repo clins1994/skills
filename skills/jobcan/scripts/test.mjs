@@ -153,10 +153,12 @@ test("alias isolation, private display guard and redacted failures", () => {
 });
 test("Linux storage uses private stdin, scopes the key and never echoes secrets", async (t) => {
   if (process.platform !== "linux") return t.skip();
-  const { writeFileSync } = await import("node:fs");
+  const { mkdirSync, symlinkSync, writeFileSync } = await import("node:fs");
   const dir = mkdtempSync(join(tmpdir(), "jobcan-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  writeFileSync(join(dir, ".gpg-id"), "1234567812345678");
+  const root = join(dir, "store");
+  mkdirSync(root);
+  writeFileSync(join(root, ".gpg-id"), "1234567812345678");
   writeFileSync(join(dir, "gpg"), "#!/bin/sh\necho 'sec:u::::::::::E:'", {
     mode: 0o700,
   });
@@ -165,6 +167,7 @@ test("Linux storage uses private stdin, scopes the key and never echoes secrets"
     `#!/bin/sh
 [ "$1" = --version ] && exit 0
 [ "$#" = 3 ] && [ "$*" = "insert -m clins/jobcan/mine/password" ] || exit 1
+echo called > "$PASSWORD_STORE_DIR/inserted"
 read -r value
 echo "$value"
 echo "$value" >&2
@@ -172,17 +175,36 @@ echo "$value" >&2
 `,
     { mode: 0o700 },
   );
-  for (const input of ["synthetic", "synthetic\nmore"]) {
+  function save(input, expected) {
+    const marker = join(root, "inserted");
+    rmSync(marker, { force: true });
     const r = spawnSync(
       process.execPath,
       ["scripts/jobcan.mjs", "save", "mine", "password"],
       {
         input,
         encoding: "utf8",
-        env: { PATH: dir, PASSWORD_STORE_DIR: dir },
+        env: { PATH: dir, PASSWORD_STORE_DIR: root },
       },
     );
-    assert.equal(r.status, input === "synthetic" ? 0 : 1);
+    assert.equal(r.status, expected);
+    assert.equal(existsSync(marker), expected === 0);
     assert.doesNotMatch(r.stdout + r.stderr, /synthetic/);
   }
+  save("synthetic", 0);
+  save("synthetic\nmore", 1);
+  const nested = join(root, "clins/jobcan");
+  mkdirSync(nested, { recursive: true });
+  for (const parent of [dir, root, nested, join(nested, "mine")]) {
+    const marker = join(parent, ".git");
+    if (parent === nested) writeFileSync(marker, "gitdir: elsewhere");
+    else mkdirSync(marker, { recursive: true });
+    save("synthetic", 1);
+    rmSync(marker, { recursive: true });
+  }
+  symlinkSync(dir, join(nested, "mine/password.gpg"));
+  save("synthetic", 1);
+  rmSync(join(nested, "mine"), { recursive: true });
+  symlinkSync(dir, join(nested, "mine"));
+  save("synthetic", 1);
 });
