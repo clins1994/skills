@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jobcan"
+  short_description: "Check attendance and prepare leave or manual clock entries"
+  default_prompt: "Use $jobcan to check what I need for a missing clock-out."
