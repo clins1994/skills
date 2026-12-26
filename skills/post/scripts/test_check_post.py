@@ -405,6 +405,10 @@ for name, ok in [
      "after the details blocks" in cli(GH_EN.replace("---\n\n" + FOOTER, "").replace("---\n", "---\n\n" + FOOTER + "\n"))),
     ("the CLI does not check a bot block below the footer", "0 error(s)" in cli(GH_EN + BOT, "--platform", "github")),
     ("the CLI reads saved Linear links", "0 error(s)" in cli(saved_on_linear(LINEAR_EN) + LINEAR_BOT, "--platform", "linear")),
+    ("the former repository link changes only in the footer",
+     fix(GH_EN.replace("worthwhile-skills/", "skills/") + BOT + OLD) == GH_EN + BOT + OLD),
+    ("saved Linear footer links migrate without losing their wrappers",
+     fix(saved_on_linear(LINEAR_EN).replace("worthwhile-skills/", "skills/")) == saved_on_linear(LINEAR_EN)),
     ("a footer gets its divider", fix(GH_EN.replace("---\n\n" + FOOTER, FOOTER)) == GH_EN),
     ("a template footer gets its divider right above it",
      fix(GH_TEMPLATE.replace("---\n\n" + FOOTER, FOOTER)) == GH_TEMPLATE),
@@ -416,7 +420,7 @@ for name, ok in [
     ("a footer with its divider does not change, twice", fix(fix(GH_TEMPLATE)) == GH_TEMPLATE),
     ("an old footer keeps its links and skill", fix(GH_EN.replace(FOOTER, OLD.replace("clins:post", "clins:create-pr")
         .replace("skills/post/", "skills/create-pr/"))) == GH_EN.replace(FOOTER, footer("create-pr"))),
-    ("an old footer whose link does not match keeps it", "[clins:linear](https://github.com/clins1994/skills/blob/main/skills/post/"
+    ("an old footer whose link does not match keeps it", "[clins:linear](https://github.com/clins1994/worthwhile-skills/blob/main/skills/post/"
      in fix(old(GH_EN).replace("[clins:post]", "[clins:linear]"))),
     ("the footer line reads as a sentence", footer("create-pr", "Opus 5.5", "Medium").startswith(
         "🪴 Generated with [Claude Code](https://claude.com/claude-code) on Opus 5.5 (Medium) using [clins:create-pr]")),

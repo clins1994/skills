@@ -11,9 +11,9 @@ Layout inspired by [antfu/skills](https://github.com/antfu/skills) and [mattpoco
 With the [skills CLI](https://github.com/vercel-labs/skills) (any agent):
 
 ```bash
-npx skills add clins1994/skills                     # pick skills and agents
-npx skills add clins1994/skills --skill='*' -g      # all skills, globally
-npx skills add clins1994/skills --skill post -a claude-code
+npx skills add clins1994/worthwhile-skills                     # pick skills and agents
+npx skills add clins1994/worthwhile-skills --skill='*' -g      # all skills, globally
+npx skills add clins1994/worthwhile-skills --skill post -a claude-code
 ```
 
 Update later with `npx skills update`.
@@ -21,7 +21,7 @@ Update later with `npx skills update`.
 As a Claude Code plugin (updates with `claude plugin update`):
 
 ```
-/plugin marketplace add clins1994/skills
+/plugin marketplace add clins1994/worthwhile-skills
 /plugin install clins@clins-skills
 ```
 

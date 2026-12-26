@@ -54,13 +54,13 @@ def footer(skill: str = "post", model: str | None = None, effort: str | None = N
     """The footer line. The model and its effort level go in when the agent knows them."""
     on = f" on {model}{f' ({effort})' if effort else ''}" if model else ""
     return (f"🪴 Generated with [Claude Code](https://claude.com/claude-code){on} using "
-            f"[clins:{skill}](https://github.com/clins1994/skills/blob/main/skills/{skill}/SKILL.md)")
+            f"[clins:{skill}](https://github.com/clins1994/worthwhile-skills/blob/main/skills/{skill}/SKILL.md)")
 
 
 FOOTER = footer()
 # The footer line. Linear saves links as [text](<url>), so a URL can be wrapped.
 CC_LINK = r"\[Claude Code\]\((?P<w1><)?https://claude\.com/claude-code(?(w1)>)\)"
-SKILL_LINK = (r"\[clins:(?P<a>[a-z0-9-]+)\]\((?P<w2><)?https://github\.com/clins1994/skills/blob/main/skills/"
+SKILL_LINK = (r"\[clins:(?P<a>[a-z0-9-]+)\]\((?P<w2><)?https://github\.com/clins1994/(?:worthwhile-)?skills/blob/main/skills/"
               r"(?P<b>[a-z0-9-]+)/SKILL\.md(?(w2)>)\)")
 FOOTER_LINE = re.compile(rf"^🪴 Generated with {CC_LINK}(?: on (?P<model>[^()\[\n]+?)(?: \((?P<effort>[^()\n]+)\))?)? "
                          rf"using {SKILL_LINK}$", re.M)
@@ -237,11 +237,14 @@ def fix_read_time(top: str, phrases: dict[str, str]) -> str:
 
 
 def fix_footer(top: str) -> str:
-    """0.9.0: the footer starts with 🪴. The model of old work is not known, so it stays out."""
-    old = find_old_footer(top)
-    if not old:
+    """Update the repository link and the pre-0.9.0 icon only in the post's footer."""
+    match = find_footer(top) or find_old_footer(top)
+    if not match:
         return top
-    return top[: old.start()] + "🪴" + old[0][len("🤖"):] + top[old.end():]
+    line = match[0].replace("github.com/clins1994/skills/", "github.com/clins1994/worthwhile-skills/")
+    if line.startswith("🤖"):
+        line = "🪴" + line[1:]
+    return top[:match.start()] + line + top[match.end():]
 
 
 def fix_divider(top: str) -> str:
