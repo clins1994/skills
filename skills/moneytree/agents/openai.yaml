@@ -1,0 +1,4 @@
+interface:
+  display_name: "Moneytree Japan"
+  short_description: "Review spending and approve changes privately in Moneytree"
+  default_prompt: "Use $moneytree to check how my spending compares with my monthly budgets."
