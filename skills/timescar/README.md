@@ -9,7 +9,7 @@ Ask your agent in English to find a car in Japan, compare available times and bo
 Run this on the Linux machine where your agent can execute commands. A laptop works. The home server in the diagram lets me ask remotely. Native macOS is untested.
 
 ```sh
-npx skills add clins1994/skills --skill timescar
+npx skills add clins1994/worthwhile-skills --skill timescar
 ```
 
 You’ll need Node.js with `npx` for installation and Python 3.9+ for the bundled CLI. You can search the public station directory right away. For live availability and reservations, use your own Times Car account and choose a browser.

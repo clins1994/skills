@@ -162,7 +162,7 @@ Block titles: 🇬🇧 More details, 🇯🇵 詳細, 🇨🇳 详细信息, �
 - Footer, last: one line that says how the post was made. A divider goes directly above it: a `---` line with a blank line above and below it, whatever comes before it (blocks, template sections, images). Write the footer once, never once per language.
 
   ```
-  🪴 Generated with [Claude Code](https://claude.com/claude-code) on <model> (<effort>) using [clins:<skill>](https://github.com/clins1994/skills/blob/main/skills/<skill>/SKILL.md)
+  🪴 Generated with [Claude Code](https://claude.com/claude-code) on <model> (<effort>) using [clins:<skill>](https://github.com/clins1994/worthwhile-skills/blob/main/skills/<skill>/SKILL.md)
   ```
 
   - `<model>` is the model that wrote the post, for example `Opus 5.5`. Your model is in your system prompt.
