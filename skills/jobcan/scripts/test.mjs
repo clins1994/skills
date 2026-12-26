@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { FakeClient } from "../.runtime/packages/mcp/dist/client/fake.js";
 import {
@@ -207,4 +207,53 @@ echo "$value" >&2
   rmSync(join(nested, "mine"), { recursive: true });
   symlinkSync(dir, join(nested, "mine"));
   save("synthetic", 1);
+});
+
+test("HTTP clients share one login across previews, punch and read-back", async (t) => {
+  const { createClients } = await import("./client.mjs");
+  const args = run(t, punch);
+  // Compile only the pinned upstream synthetic server and its page builders.
+  const dir = join(dirname(args.lock), "fixtures");
+  const build = spawnSync(process.execPath, [
+    ".runtime/node_modules/typescript/bin/tsc",
+    ".runtime/packages/mcp/test/http/fake-server.ts",
+    "--target", "ES2022", "--module", "commonjs", "--skipLibCheck",
+    "--outDir", dir,
+  ], { encoding: "utf8" });
+  assert.equal(build.status, 0, build.stdout + build.stderr);
+  const { fakeServer, credentials } = await import(join(dir, "fake-server.js"));
+  const { attendancePage, leaveFormPage, leaveListPage } = await import(join(dir, "pages.js"));
+  const punches = [];
+  const server = fakeServer({
+    pages: {
+      "/employee/attendance": () =>
+        attendancePage([{ date: today, clockIn: punches[0]?.time }]),
+      "/employee/holiday/new": leaveFormPage(),
+      "/employee/holiday/": leaveListPage([]),
+    },
+    onPunch: (date, time, note, spot) => punches.push({ date, time, note, spot }),
+  });
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(today + "T03:00:00Z") });
+  t.mock.method(globalThis, "fetch", () => assert.fail("Unexpected network call"));
+  const getCredentials = credentials();
+  const open = createClients(await getCredentials(), server.fetch);
+  await open(false).signIn();
+  const reads = () => server.requests.filter((r) => r.path === "/employee/attendance");
+  const result = await execute({
+    ...args,
+    open,
+    approve: () => {
+      assert.equal(reads().length, 1);
+      assert.equal(punches.length, 0);
+      return true;
+    },
+  });
+  assert.match(result, /Entry visible/);
+  assert.equal(reads().length, 3);
+  assert.equal(server.signIns, 1);
+  const expired = open(false);
+  await expired.session.jar.removeAllCookies();
+  await assert.rejects(expired.signIn());
+  assert.equal(server.signIns, 1);
+  assert.deepEqual(punches, [{ date: today, time: punch.at, note: punch.note, spot: punch.spot }]);
 });

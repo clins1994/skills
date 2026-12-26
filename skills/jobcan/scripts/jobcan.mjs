@@ -41,47 +41,14 @@ async function main() {
     throw Error();
   if (command !== "check" && (!process.stdin.isTTY || !process.stdout.isTTY))
     throw Error();
-  const { Session } = await import(
-    "../.runtime/packages/mcp/dist/client/http/session.js"
-  );
-  const { HttpJobcanClient } = await import(
-    "../.runtime/packages/mcp/dist/client/http/http-client.js"
-  );
-  const { monthRange, monthOf, toParts } = await import(
+  const { monthRange, monthOf } = await import(
     "../.runtime/packages/mcp/dist/domain/dates.js"
   );
   const { getLeaveBalance } = await import(
     "../.runtime/packages/mcp/dist/usecases/leave.js"
   );
-  const auth = credentials(alias);
-  let signedIn = false;
-  const session = new Session({ fetch: sessionFetch });
-  const { parseClockEditPage } = await import(
-    "../.runtime/packages/mcp/dist/client/http/parsers.js"
-  );
-  class Client extends HttpJobcanClient {
-    async listAttendanceSpots(date) {
-      const { year, month, day } = toParts(date);
-      const page = await this.page(
-        `/employee/adit/modify?year=${year}&month=${month}&day=${day}`,
-      );
-      return parseClockEditPage(page.body).spots;
-    }
-  }
-  const open = (allowWrites) =>
-    new Client({
-      session: allowWrites
-        ? new Session({ allowWrites, jar: session.jar, fetch: sessionFetch })
-        : session,
-      getCredentials: async () => {
-        if (signedIn) throw Error();
-        signedIn = true;
-        return auth;
-      },
-    });
-  function sessionFetch(url, options) {
-    return fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
-  }
+  const { createClients } = await import("./client.mjs");
+  const open = createClients(credentials(alias));
   const client = open(false);
   await client.signIn();
   if (command === "check") {
