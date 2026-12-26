@@ -41,6 +41,7 @@ The plugin names each skill `clins:<skill>`, for example `/clins:post`. The skil
 | [linear](skills/linear/SKILL.md) | Posts to Linear through its MCP server: new issues with fields, safe description updates with `patch`, comments and thread replies. |
 | [slack](skills/slack/SKILL.md) | Posts to Slack through its MCP server: the leads in the channel message and the details in one thread reply, since Slack has no collapsed block. Shares images and videos through the connector's upload. Can post as your own Slack bot through a command you name. Says what Slack and the connector cannot do. |
 | [times](skills/times/SKILL.md) | Keeps your updates in one place of your own, your "times", set with one saved line. Writes the full post there, and on request a short pointer in a team channel that links to it. Works with any platform skill. |
+| [jobcan](skills/jobcan/SKILL.md) | Checks attendance and leave, previews manual clock corrections and leave requests, and coordinates calendar changes after approval. |
 | [timescar](skills/timescar/SKILL.md) | Finds cars for fixed or flexible trips in Japan, books through the browser after confirmation and verifies or cancels individual reservations. |
 | [yamato](skills/yamato/SKILL.md) | Checks domestic cash rates, prepares Japanese waybills and helps arrange Yamato pickups for parcels and snowboards. |
 | [yamato-snowboard](skills/yamato-snowboard/SKILL.md) | Plans domestic snowboard shipments, checks Yamato deadlines, prepares live pickup bookings headlessly and assists with returns and tracking. |
